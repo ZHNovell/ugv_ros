@@ -12,7 +12,7 @@ from geometry_msgs.msg import Twist
 from sensor_msgs.msg import Imu, MagneticField
 import math
 
-GYRO_SCALE = 3.1415926 / (16.4 * 180)  # rad/s per raw LSB
+GYRO_SCALE = 3.1415926 / (16.0 * 180)  # rad/s per raw LSB (QMI8658 2048dps)
 
 # Helper class for reading lines from a serial port
 class ReadLine:
