@@ -37,7 +37,8 @@ TRAJECTORY_BUILDER_2D.missing_data_ray_length = 5.  -- 限制在雷达最大扫�
 TRAJECTORY_BUILDER_2D.use_imu_data = true  -- 是否使用IMU数据
 TRAJECTORY_BUILDER_2D.use_online_correlative_scan_matching = true  -- 是否使用实时回环检测扫描匹配
 
-TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.1)  -- 1.0改成0.1,提高对运动的敏感度
+TRAJECTORY_BUILDER_2D.motion_filter.max_distance_meters = 0.05  -- keep scans every 5cm (default 0.1)
+TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.02)  -- keep scans every ~1.1deg (was 0.1)
 POSE_GRAPH.constraint_builder.min_score = 0.65  -- 0.55改成0.65,Fast csm的最低分数，高于此分数才进行优化。
 POSE_GRAPH.constraint_builder.global_localization_min_score = 0.6  --0.6改成0.7,全局定位最小分数，低于此分数则认为目前全局定位不准确
 
