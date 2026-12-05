@@ -34,7 +34,7 @@ TRAJECTORY_BUILDER_2D.submaps.num_range_data = 35  -- 2D轨迹构建器中子地
 TRAJECTORY_BUILDER_2D.min_range = 0.1  -- 限制在雷达最小扫描范围，比机器人半径小的都忽略
 TRAJECTORY_BUILDER_2D.max_range = 3.5  -- 限制在雷达最大扫描范围
 TRAJECTORY_BUILDER_2D.missing_data_ray_length = 5.  -- 限制在雷达最大扫描范围
-TRAJECTORY_BUILDER_2D.use_imu_data = false  -- 是否使用IMU数据
+TRAJECTORY_BUILDER_2D.use_imu_data = true  -- 是否使用IMU数据
 TRAJECTORY_BUILDER_2D.use_online_correlative_scan_matching = true  -- 是否使用实时回环检测扫描匹配
 
 TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.1)  -- 1.0改成0.1,提高对运动的敏感度

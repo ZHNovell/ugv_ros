@@ -12,6 +12,8 @@ from geometry_msgs.msg import Twist
 from sensor_msgs.msg import Imu, MagneticField
 import math
 
+GYRO_SCALE = 3.1415926 / (16.4 * 180)  # rad/s per raw LSB
+
 # Helper class for reading lines from a serial port
 class ReadLine:
     def __init__(self, s):
@@ -103,6 +105,11 @@ class ugv_bringup(Node):
         self.voltage_publisher_ = self.create_publisher(Float32, "voltage", 50)
         # Initialize the base controller with the UART port and baud rate
         self.base_controller = BaseController('/dev/ttyACM0', 115200)
+        # Gyro bias zeroing: robot must stay STATIONARY for ~3s after node start
+        self.gyro_bias = {"x": 0.0, "y": 0.0, "z": 0.0}
+        self._gyro_calib_start = time.time()
+        self._gyro_calib_samples = []
+        self._gyro_calibrated = False
         # Timer to periodically execute the feedback loop
         self.feedback_timer = self.create_timer(0.001, self.feedback_loop)
 
@@ -110,6 +117,7 @@ class ugv_bringup(Node):
     def feedback_loop(self):
         self.base_controller.feedback_data()
         if self.base_controller.base_data["T"] == 1001:  # Check if the feedback type is correct
+            self.calibrate_gyro()
             self.publish_imu_data_raw()  # Publish IMU raw data
             self.publish_imu_mag()  # Publish magnetic field data
             self.publish_odom_raw()  # Publish odometry data
@@ -123,12 +131,25 @@ class ugv_bringup(Node):
             except Exception:
                 pass
 
+    def calibrate_gyro(self):
+        if self._gyro_calibrated:
+            return
+        d = self.base_controller.base_data
+        self._gyro_calib_samples.append((float(d["gx"]), float(d["gy"]), float(d["gz"])))
+        if time.time() - self._gyro_calib_start >= 3.0 and len(self._gyro_calib_samples) >= 10:
+            n = len(self._gyro_calib_samples)
+            self.gyro_bias["x"] = sum(q[0] for q in self._gyro_calib_samples) / n
+            self.gyro_bias["y"] = sum(q[1] for q in self._gyro_calib_samples) / n
+            self.gyro_bias["z"] = sum(q[2] for q in self._gyro_calib_samples) / n
+            self._gyro_calibrated = True
+            self.get_logger().info(f"Gyro bias calibrated: {self.gyro_bias}")
+
     # Publish IMU data to the ROS topic "imu/data_raw"
     def publish_imu_data_raw(self):
         msg = Imu()
         msg.header = Header()
         msg.header.stamp = self.get_clock().now().to_msg()  # Get the current timestamp
-        msg.header.frame_id = "base_imu_link"
+        msg.header.frame_id = "base_footprint"
         imu_raw_data = self.base_controller.base_data
 
         # Populate the linear acceleration and angular velocity fields
@@ -136,9 +157,9 @@ class ugv_bringup(Node):
         msg.linear_acceleration.y = 9.8 * float(imu_raw_data["ay"]) / 8192
         msg.linear_acceleration.z = 9.8 * float(imu_raw_data["az"]) / 8192
         
-        msg.angular_velocity.x = 3.1415926 * float(imu_raw_data["gx"]) / (16.4 * 180)
-        msg.angular_velocity.y = 3.1415926 * float(imu_raw_data["gy"]) / (16.4 * 180)
-        msg.angular_velocity.z = 3.1415926 * float(imu_raw_data["gz"]) / (16.4 * 180)
+        msg.angular_velocity.x = GYRO_SCALE * (float(imu_raw_data["gx"]) - self.gyro_bias["x"])
+        msg.angular_velocity.y = GYRO_SCALE * (float(imu_raw_data["gy"]) - self.gyro_bias["y"])
+        msg.angular_velocity.z = GYRO_SCALE * (float(imu_raw_data["gz"]) - self.gyro_bias["z"])
               
         self.imu_data_raw_publisher_.publish(msg)  # Publish the IMU data
         
@@ -147,7 +168,7 @@ class ugv_bringup(Node):
         msg = MagneticField()
         msg.header = Header()
         msg.header.stamp = self.get_clock().now().to_msg()  # Get the current timestamp
-        msg.header.frame_id = "base_imu_link"
+        msg.header.frame_id = "base_footprint"
         imu_raw_data = self.base_controller.base_data
 
         # Populate the magnetic field data

@@ -26,6 +26,7 @@ def generate_launch_description():
         name='cartographer_node',
         output='screen',
         parameters=[{'use_sim_time': use_sim_time}],
+        remappings=[('imu', '/imu/data_raw')],
         arguments=['-configuration_directory', configuration_directory,
                    '-configuration_basename', configuration_basename])
 
@@ -35,6 +36,7 @@ def generate_launch_description():
         name='cartographer_occupancy_grid_node',
         output='screen',
         parameters=[{'use_sim_time': use_sim_time}],
+        remappings=[('imu', '/imu/data_raw')],
         arguments=['-resolution', resolution, '-publish_period_sec', publish_period_sec])
 
     #启动文件
